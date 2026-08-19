@@ -1,0 +1,15 @@
+================================================================================
+CERVISTAGE AI - PIPELINE VERIFICATION SUMMARY
+================================================================================
+
+Total Images: 425
+Total Cells: 3579
+
+Per-Class Statistics:
+------------------------------------------------------------
+NILM / Negative          : 2076 cells, 3 verified
+ASC-US                   : 336 cells, 3 verified
+ASC-H                    : 178 cells, 3 verified
+LSIL                     : 444 cells, 3 verified
+HSIL                     : 419 cells, 3 verified
+SCC                      : 126 cells, 3 verified

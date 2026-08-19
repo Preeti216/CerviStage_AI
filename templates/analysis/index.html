@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CerviStage AI - Cervical Cytology Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            color: #2c3e50;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, #1a3a5c 0%, #2c5282 100%);
+            color: white;
+            padding: 20px 40px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .app-header h1 {
+            font-size: 1.6em;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .app-header p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        /* Main Content Area */
+        .main-wrapper {
+            flex: 1;
+            padding: 20px 40px;
+            max-width: 100%;
+        }
+
+        /* Upload Section (when no results) */
+        .upload-container {
+            max-width: 800px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 16px;
+            padding: 0;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .upload-header {
+            background: linear-gradient(135deg, #1a3a5c 0%, #2c5282 100%);
+            color: white;
+            padding: 24px 32px;
+            text-align: center;
+        }
+
+        .upload-header h2 {
+            font-size: 1.5em;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .upload-header p {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        .upload-body {
+            padding: 32px;
+        }
+
+        .upload-requirements {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 24px;
+            font-size: 0.85em;
+            color: #64748b;
+        }
+
+        .upload-requirements .req-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .upload-requirements .req-item::before {
+            content: "✓";
+            color: #10b981;
+            font-weight: bold;
+        }
+
+        .upload-box {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border: 2px dashed #cbd5e0;
+            border-radius: 12px;
+            padding: 48px 32px;
+            text-align: center;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .upload-box:hover {
+            border-color: #3b82f6;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            transform: translateY(-2px);
+        }
+
+        .upload-box.dragover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+            border-style: solid;
+        }
+
+        .upload-box input[type="file"] {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 16px;
+            opacity: 0.6;
+        }
+
+        .upload-label {
+            display: inline-block;
+            background: #3b82f6;
+            color: white;
+            padding: 16px 40px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .upload-label:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Image Preview */
+        .upload-preview {
+            display: none;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .upload-preview.active {
+            display: block;
+        }
+
+        .preview-image-container {
+            position: relative;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .preview-image {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .remove-image {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4);
+        }
+
+        .remove-image:hover {
+            background: #b91c1c;
+        }
+
+        .upload-button {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 16px 48px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.05em;
+            font-weight: 600;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            display: block;
+            margin: 0 auto;
+        }
+
+        .upload-button:hover:not(:disabled) {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+        }
+
+        .upload-button:disabled {
+            background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .upload-button.loading {
+            position: relative;
+            color: transparent;
+        }
+
+        .upload-button.loading::after {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            margin-top: -10px;
+            margin-left: -10px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .file-name {
+            text-align: center;
+            margin-top: 16px;
+            color: #64748b;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .file-name .name {
+            color: #1a3a5c;
+            font-weight: 600;
+        }
+
+        /* Disclaimer */
+        .disclaimer-banner {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid #f59e0b;
+            padding: 12px 24px;
+            margin: 0 40px;
+            font-size: 0.8em;
+            color: #92400e;
+            border-radius: 8px;
+        }
+
+        .disclaimer-banner strong {
+            color: #78350f;
+        }
+
+        /* Results Layout */
+        .results-layout {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        /* Left Side - Image Viewer */
+        .image-section {
+            flex: 0 0 45%;
+            position: sticky;
+            top: 20px;
+            height: fit-content;
+        }
+
+        .image-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        .image-card-header {
+            background: #f8fafc;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .image-card-header h3 {
+            font-size: 1em;
+            color: #1a3a5c;
+            font-weight: 600;
+        }
+
+        .image-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .control-btn {
+            background: white;
+            border: 1px solid #cbd5e0;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            color: #475569;
+        }
+
+        .control-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .toggle-btn {
+            background: #3b82f6;
+            color: white;
+            border: 1px solid #3b82f6;
+            padding: 6px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .toggle-btn:hover {
+            background: #2563eb;
+        }
+
+        .toggle-btn.active {
+            background: #1e40af;
+            border-color: #1e40af;
+        }
+
+        .image-viewer {
+            position: relative;
+            background: #f8fafc;
+            padding: 20px;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            max-height: 600px;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+            display: block;
+        }
+
+        /* Bounding Box Overlay */
+        .bbox-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .bbox {
+            position: absolute;
+            border: 2px solid;
+            border-radius: 4px;
+            pointer-events: auto;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .bbox:hover {
+            border-width: 3px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+        }
+
+        .bbox.highlighted {
+            border-width: 4px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+            z-index: 101;
+        }
+
+        .bbox-label {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .bbox-label .cell-num {
+            color: #fbbf24;
+        }
+
+        .bbox-label .separator {
+            color: #94a3b8;
+            margin: 0 4px;
+        }
+
+        /* Bethesda Category Colors */
+        .bbox-nilm { border-color: #10b981; background: rgba(16, 185, 129, 0.1); }
+        .bbox-nilm.highlighted { background: rgba(16, 185, 129, 0.3); }
+
+        .bbox-ascus { border-color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
+        .bbox-ascus.highlighted { background: rgba(59, 130, 246, 0.3); }
+
+        .bbox-asch { border-color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+        .bbox-asch.highlighted { background: rgba(245, 158, 11, 0.3); }
+
+        .bbox-lsil { border-color: #8b5cf6; background: rgba(139, 92, 246, 0.1); }
+        .bbox-lsil.highlighted { background: rgba(139, 92, 246, 0.3); }
+
+        .bbox-hsil { border-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        .bbox-hsil.highlighted { background: rgba(239, 68, 68, 0.3); }
+
+        .bbox-scc { border-color: #dc2626; background: rgba(220, 38, 38, 0.15); }
+        .bbox-scc.highlighted { background: rgba(220, 38, 38, 0.35); }
+
+        .image-card-footer {
+            padding: 12px 20px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.85em;
+            color: #64748b;
+        }
+
+        /* Right Side - Analysis Cards */
+        .analysis-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .analysis-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+        }
+
+        .analysis-header h2 {
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .analysis-header .status {
+            font-size: 0.9em;
+            opacity: 0.95;
+        }
+
+        .new-analysis-btn {
+            background: white;
+            color: #059669;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .new-analysis-btn:hover {
+            background: #f0fdf4;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px 25px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+        }
+
+        .info-card h3 {
+            color: #1a3a5c;
+            font-size: 1em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        /* AI Staging Result Card */
+        .staging-result {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+        }
+
+        .staging-result h3 {
+            color: white;
+            border-bottom-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .staging-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .staging-primary {
+            flex: 1;
+        }
+
+        .staging-primary .label {
+            font-size: 0.85em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .staging-primary .value {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .staging-stats {
+            text-align: right;
+        }
+
+        .staging-stats .stat {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .staging-stats .count {
+            font-size: 1.4em;
+            font-weight: 700;
+        }
+
+        /* Cell Detection Summary */
+        .detection-summary {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .detection-count {
+            font-size: 2em;
+            font-weight: 700;
+            color: #3b82f6;
+        }
+
+        .detection-label {
+            color: #64748b;
+            font-size: 0.9em;
+        }
+
+        /* Cell Classification Grid */
+        .cell-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .cell-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .cell-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell-card.highlighted {
+            border-width: 2px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .cell-card .cell-id {
+            font-size: 0.75em;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .cell-card .class-name {
+            font-weight: 600;
+            color: #1a3a5c;
+            margin-bottom: 6px;
+            font-size: 0.95em;
+        }
+
+        .cell-card .confidence {
+            font-size: 0.8em;
+            color: #10b981;
+        }
+
+        /* Distribution */
+        .distribution-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .dist-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: #f8fafc;
+            border-radius: 6px;
+        }
+
+        .dist-row .class-name {
+            font-weight: 500;
+            color: #334155;
+        }
+
+        .dist-row .count {
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        /* Color indicators for distribution */
+        .class-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .indicator-nilm { background: #10b981; }
+        .indicator-ascus { background: #3b82f6; }
+        .indicator-asch { background: #f59e0b; }
+        .indicator-lsil { background: #8b5cf6; }
+        .indicator-hsil { background: #ef4444; }
+        .indicator-scc { background: #dc2626; }
+
+        /* Screening Interpretation */
+        .interpretation-normal {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .interpretation-normal .label {
+            color: #16a34a;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .interpretation-normal .desc {
+            color: #15803d;
+            font-size: 0.9em;
+        }
+
+        .interpretation-abnormal {
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .interpretation-abnormal .label {
+            color: #b45309;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .interpretation-abnormal .desc {
+            color: #92400e;
+            font-size: 0.9em;
+        }
+
+        /* Bethesda Reference */
+        .bethesda-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .bethesda-list .item {
+            padding: 10px 15px;
+            background: #f8fafc;
+            border-radius: 6px;
+            font-size: 0.85em;
+        }
+
+        .bethesda-list .abbr {
+            font-weight: 600;
+            color: #1a3a5c;
+        }
+
+        .bethesda-list .full {
+            color: #64748b;
+            font-size: 0.9em;
+        }
+
+        /* Error Messages */
+        .error-container {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 40px;
+        }
+
+        .error-container h2 {
+            color: #dc2626;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .error-container p {
+            color: #991b1b;
+        }
+
+        /* Processing Time */
+        .processing-info {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.85em;
+            padding: 10px;
+            font-style: italic;
+        }
+
+        /* Warning */
+        .warning-box {
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 15px;
+            color: #92400e;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .results-layout {
+                flex-direction: column;
+            }
+
+            .image-section {
+                flex: none;
+                position: static;
+            }
+
+            .bethesda-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-wrapper {
+                padding: 15px 20px;
+            }
+
+            .app-header {
+                padding: 15px 20px;
+            }
+
+            .app-header h1 {
+                font-size: 1.3em;
+            }
+
+            .staging-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .staging-stats {
+                text-align: left;
+            }
+
+            .cell-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+
+            .image-controls {
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="app-header">
+            <h1>CerviStage AI – AI-Powered Cervical Cytology Screening</h1>
+            <p>Research Prototype for Cervical Cell Analysis and Bethesda Classification</p>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="disclaimer-banner">
+            <strong>Important:</strong> This is a research/prototype system for demonstration purposes only. It is NOT intended for clinical diagnosis. Always consult qualified healthcare professionals for cervical cancer screening and diagnosis.
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-wrapper">
+            {% if result and result.num_cells > 0 %}
+                <!-- Results Layout -->
+                <div class="results-layout">
+                    <!-- Left Side: Image Viewer with Bounding Box Overlay -->
+                    <div class="image-section">
+                        <div class="image-card">
+                            <div class="image-card-header">
+                                <h3>Cytology Image</h3>
+                                <div class="image-controls">
+                                    <button class="control-btn" onclick="zoomIn()">+</button>
+                                    <button class="control-btn" onclick="zoomOut()">−</button>
+                                    <button class="control-btn" onclick="resetZoom()">Reset</button>
+                                    <button class="toggle-btn" id="toggle-overlay" onclick="toggleOverlay()">
+                                        Show Overlay
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="image-viewer">
+                                <div class="image-container">
+                                    {% if image_url %}
+                                    <img id="cytology-image" src="{{ image_url }}" alt="Cytology Image" onload="initializeOverlay()">
+                                    <div id="bbox-overlay" class="bbox-overlay" style="display: none;"></div>
+                                    {% else %}
+                                    <div style="color: #94a3b8; font-size: 0.9em;">No image loaded</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="image-card-footer">
+                                {% if image_url %}
+                                Filename: {{ image_url|slice:"-30:" }}
+                                {% else %}
+                                No file selected
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Side: Analysis Cards -->
+                    <div class="analysis-section">
+                        <!-- Analysis Header -->
+                        <div class="analysis-header">
+                            <h2>✓ Analysis Completed</h2>
+                            {% if result.processing_time %}
+                            <span class="status">{{ result.processing_time }}s</span>
+                            {% endif %}
+                            <a href="/" class="new-analysis-btn">New Analysis</a>
+                        </div>
+
+                        {% if result.warning %}
+                        <div class="warning-box">
+                            ⚠️ {{ result.warning }}
+                        </div>
+                        {% endif %}
+
+                        <!-- AI Staging Result -->
+                        {% if result.primary_result %}
+                        <div class="info-card staging-result">
+                            <h3>AI Staging Result</h3>
+                            <div class="staging-content">
+                                <div class="staging-primary">
+                                    <div class="label">Primary Result</div>
+                                    <div class="value">{{ result.primary_result.class_display }}</div>
+                                </div>
+                                <div class="staging-stats">
+                                    <div class="stat">Of detected cells classified</div>
+                                    <div class="count">{{ result.primary_result.cell_count }}/{{ result.num_cells }} ({{ result.primary_result.percentage|floatformat:1 }}%)</div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Cell Detection Summary -->
+                        <div class="info-card">
+                            <h3>Cell Detection Summary</h3>
+                            <div class="detection-summary">
+                                <div class="detection-count">{{ result.num_cells }}</div>
+                                <div class="detection-label">cells detected</div>
+                            </div>
+                        </div>
+
+                        {% if result.num_cells > 0 %}
+                        <!-- Bethesda Class Distribution -->
+                        <div class="info-card">
+                            <h3>Bethesda Class Distribution</h3>
+                            <div class="distribution-list">
+                                {% for class_info in class_distribution_list %}
+                                <div class="dist-row">
+                                    <span class="class-name">
+                                        <span class="class-indicator indicator-{{ class_info.class_id|lower }}"></span>
+                                        {{ class_info.display_name }}
+                                    </span>
+                                    <span class="count">{{ class_info.count }} cells</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Cell Classifications -->
+                        <div class="info-card">
+                            <h3>Cell Classifications</h3>
+                            <div class="cell-grid">
+                                {% for cell in result.cells %}
+                                <div class="cell-card" data-cell-id="{{ cell.cell_id }}" onclick="highlightCell({{ cell.cell_id }})">
+                                    <div class="cell-id">Cell {{ cell.cell_id }}</div>
+                                    <div class="class-name">{{ cell.class_display }}</div>
+                                    <div class="confidence">{{ cell.confidence|floatformat:1 }}%</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Screening Interpretation -->
+                        <div class="info-card">
+                            <h3>Screening Interpretation</h3>
+                            {% if result.class_distribution.NILM > 0 and result.class_distribution.items|length == 1 %}
+                            <div class="interpretation-normal">
+                                <div class="label">Result: Negative for intraepithelial lesion or malignancy (NILM)</div>
+                                <div class="desc">All detected cells were classified as NILM. This is a prototype system and should not be used for clinical decisions.</div>
+                            </div>
+                            {% else %}
+                            <div class="interpretation-abnormal">
+                                <div class="label">Result: Abnormal cells detected</div>
+                                <div class="desc">The analysis detected cells with abnormal classifications. This requires professional medical evaluation for proper diagnosis.</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        <!-- Bethesda Reference -->
+                        <div class="info-card">
+                            <h3>Bethesda System Reference</h3>
+                            <div class="bethesda-list">
+                                <div class="item">
+                                    <div class="abbr">NILM</div>
+                                    <div class="full">Negative for intraepithelial lesion</div>
+                                </div>
+                                <div class="item">
+                                    <div class="abbr">ASC-US</div>
+                                    <div class="full">Atypical squamous cells, undetermined significance</div>
+                                </div>
+                                <div class="item">
+                                    <div class="abbr">LSIL</div>
+                                    <div class="full">Low-grade squamous intraepithelial lesion</div>
+                                </div>
+                                <div class="item">
+                                    <div class="abbr">HSIL</div>
+                                    <div class="full">High-grade squamous intraepithelial lesion</div>
+                                </div>
+                                <div class="item">
+                                    <div class="abbr">SCC</div>
+                                    <div class="full">Squamous cell carcinoma</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            {% else %}
+                <!-- Upload Form (when no results or error) -->
+                <div class="upload-container">
+                    <div class="upload-header">
+                        <h2>Upload Cervical Cytology Image</h2>
+                        <p>AI-powered cell detection and Bethesda classification</p>
+                    </div>
+                    <div class="upload-body">
+                        {% if error %}
+                        {% if error == 'INVALID_IMAGE' %}
+                        <div class="error-container" style="margin: 0 0 20px 0; padding: 20px; background: #fef2f2; border: 2px solid #dc2626; border-radius: 12px;">
+                            <h2 style="font-size: 1.3em; color: #dc2626; margin-bottom: 8px;">❌ INVALID IMAGE</h2>
+                            <p style="font-size: 0.95em; color: #991b1b;">{{ message }}</p>
+                            <p style="font-size: 0.85em; color: #7f1d1d; margin-top: 8px;">Please upload a valid cervical cytology microscopy image.</p>
+                        </div>
+                        {% else %}
+                        <div class="error-container" style="margin: 0 0 20px 0; padding: 16px;">
+                            <h3 style="font-size: 1.1em;">{{ error }}</h3>
+                            <p style="font-size: 0.9em;">{{ message }}</p>
+                        </div>
+                        {% endif %}
+                        {% endif %}
+
+                        <div class="upload-requirements">
+                            <div class="req-item">JPG, PNG, BMP, TIFF</div>
+                            <div class="req-item">Max 10MB</div>
+                            <div class="req-item">Microscopy images</div>
+                        </div>
+
+                        <form method="post" enctype="multipart/form-data" id="upload-form">
+                            {% csrf_token %}
+
+                            <!-- Image Preview -->
+                            <div id="upload-preview" class="upload-preview">
+                                <div class="preview-image-container">
+                                    <img id="preview-img" class="preview-image" src="" alt="Preview">
+                                    <button type="button" class="remove-image" id="remove-image" title="Remove image">×</button>
+                                </div>
+                            </div>
+
+                            <!-- Upload Area -->
+                            <div class="upload-box" id="upload-box">
+                                <div class="upload-icon">📁</div>
+                                <label for="id_cytology_image" class="upload-label">
+                                    Choose Cytology Image
+                                </label>
+                                <input type="file" name="cytology_image" id="id_cytology_image" accept="image/*" required>
+                                <div style="margin-top: 12px; font-size: 0.85em; color: #64748b;">
+                                    or drag and drop your image here
+                                </div>
+                            </div>
+
+                            <div id="file-name" class="file-name"></div>
+
+                            <button type="submit" class="upload-button" id="submit-btn" disabled>
+                                Start AI Analysis
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Cell data for bounding boxes
+        const cellData = [
+            {% for cell in result.cells %}
+            {
+                cell_id: {{ cell.cell_id }},
+                class_name: '{{ cell.class }}',
+                class_display: '{{ cell.class_display }}',
+                confidence: {{ cell.confidence }},
+                bbox: {{ cell.bbox|safe }}
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        // Safety check: ensure cellData is valid
+        if (!cellData || cellData.length === 0 || !cellData[0]) {
+            console.warn('No cell data available for bounding box overlay');
+        }
+
+        let currentZoom = 1;
+        let overlayVisible = false;
+        let highlightedCellId = null;
+
+        // File input handling with drag-and-drop and preview
+        const fileInput = document.getElementById('id_cytology_image');
+        const fileName = document.getElementById('file-name');
+        const submitBtn = document.getElementById('submit-btn');
+        const uploadBox = document.getElementById('upload-box');
+        const uploadPreview = document.getElementById('upload-preview');
+        const previewImg = document.getElementById('preview-img');
+        const removeImageBtn = document.getElementById('remove-image');
+        const uploadForm = document.getElementById('upload-form');
+
+        // Handle file selection
+        function handleFileSelect(file) {
+            if (file && file.type.startsWith('image/')) {
+                // Show file name
+                fileName.innerHTML = 'Selected: <span class="name">' + file.name + '</span>';
+                submitBtn.disabled = false;
+
+                // Show preview
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    uploadPreview.classList.add('active');
+                };
+                reader.readAsDataURL(file);
+
+                // Hide upload box temporarily
+                uploadBox.style.display = 'none';
+            }
+        }
+
+        // File input change event
+        if (fileInput) {
+            fileInput.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                } else {
+                    clearFileSelection();
+                }
+            });
+        }
+
+        // Drag and drop functionality
+        if (uploadBox) {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                uploadBox.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                uploadBox.addEventListener(eventName, function() {
+                    uploadBox.classList.add('dragover');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                uploadBox.addEventListener(eventName, function() {
+                    uploadBox.classList.remove('dragover');
+                });
+            });
+
+            uploadBox.addEventListener('drop', function(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    fileInput.files = files;
+                    handleFileSelect(files[0]);
+                }
+            });
+        }
+
+        // Remove image button
+        if (removeImageBtn) {
+            removeImageBtn.addEventListener('click', function() {
+                clearFileSelection();
+            });
+        }
+
+        // Clear file selection
+        function clearFileSelection() {
+            fileInput.value = '';
+            fileName.innerHTML = '';
+            submitBtn.disabled = true;
+            uploadPreview.classList.remove('active');
+            previewImg.src = '';
+            uploadBox.style.display = '';
+        }
+
+        // Form submission with loading state
+        if (uploadForm) {
+            uploadForm.addEventListener('submit', function() {
+                if (!submitBtn.disabled) {
+                    submitBtn.classList.add('loading');
+                    submitBtn.disabled = true;
+                }
+            });
+        }
+
+        // Zoom controls
+        const img = document.getElementById('cytology-image');
+
+        function zoomIn() {
+            if (img) {
+                currentZoom = Math.min(currentZoom + 0.2, 2);
+                img.style.transform = `scale(${currentZoom})`;
+            }
+        }
+
+        function zoomOut() {
+            if (img) {
+                currentZoom = Math.max(currentZoom - 0.2, 0.5);
+                img.style.transform = `scale(${currentZoom})`;
+            }
+        }
+
+        function resetZoom() {
+            if (img) {
+                currentZoom = 1;
+                img.style.transform = `scale(1)`;
+            }
+        }
+
+        // Toggle overlay visibility
+        function toggleOverlay() {
+            const overlay = document.getElementById('bbox-overlay');
+            const toggleBtn = document.getElementById('toggle-overlay');
+
+            overlayVisible = !overlayVisible;
+
+            if (overlayVisible) {
+                overlay.style.display = 'block';
+                toggleBtn.textContent = 'Hide Overlay';
+                toggleBtn.classList.add('active');
+            } else {
+                overlay.style.display = 'none';
+                toggleBtn.textContent = 'Show Overlay';
+                toggleBtn.classList.remove('active');
+            }
+        }
+
+        // Get CSS class for Bethesda category
+        function getCategoryClass(category) {
+            const categoryMap = {
+                'NILM': 'nilm',
+                'ASC-US': 'ascus',
+                'ASC-H': 'asch',
+                'LSIL': 'lsil',
+                'HSIL': 'hsil',
+                'SCC': 'scc'
+            };
+            return categoryMap[category] || 'nilm';
+        }
+
+        // Initialize bounding box overlay
+        function initializeOverlay() {
+            if (!img || !cellData.length) return;
+
+            const overlay = document.getElementById('bbox-overlay');
+            overlay.innerHTML = '';
+
+            // Get image dimensions
+            const imgWidth = img.naturalWidth;
+            const imgHeight = img.naturalHeight;
+            const displayWidth = img.clientWidth;
+            const displayHeight = img.clientHeight;
+
+            const scaleX = displayWidth / imgWidth;
+            const scaleY = displayHeight / imgHeight;
+
+            cellData.forEach(cell => {
+                const bbox = cell.bbox; // [x_min, y_min, x_max, y_max]
+                const category = getCategoryClass(cell.class_name);
+
+                // Create bounding box
+                const bboxDiv = document.createElement('div');
+                bboxDiv.className = `bbox bbox-${category}`;
+                bboxDiv.dataset.cellId = cell.cell_id;
+
+                // Position and size
+                const x = bbox[0] * scaleX;
+                const y = bbox[1] * scaleY;
+                const width = (bbox[2] - bbox[0]) * scaleX;
+                const height = (bbox[3] - bbox[1]) * scaleY;
+
+                bboxDiv.style.left = x + 'px';
+                bboxDiv.style.top = y + 'px';
+                bboxDiv.style.width = width + 'px';
+                bboxDiv.style.height = height + 'px';
+
+                // Create label
+                const labelDiv = document.createElement('div');
+                labelDiv.className = 'bbox-label';
+                labelDiv.innerHTML = `
+                    <span class="cell-num">Cell ${cell.cell_id}</span>
+                    <span class="separator">•</span>
+                    ${cell.class_display}
+                    <span class="separator">•</span>
+                    ${cell.confidence.toFixed(1)}%
+                `;
+
+                // Position label above the box
+                const labelY = Math.max(0, y - 28);
+                labelDiv.style.left = x + 'px';
+                labelDiv.style.top = labelY + 'px';
+
+                // Add click handler
+                bboxDiv.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    highlightCell(cell.cell_id);
+                });
+
+                // Add hover handlers
+                bboxDiv.addEventListener('mouseenter', function() {
+                    if (highlightedCellId !== cell.cell_id) {
+                        highlightCard(cell.cell_id, false);
+                    }
+                });
+
+                bboxDiv.addEventListener('mouseleave', function() {
+                    if (highlightedCellId !== cell.cell_id) {
+                        clearCardHighlights();
+                    }
+                });
+
+                overlay.appendChild(bboxDiv);
+                overlay.appendChild(labelDiv);
+            });
+        }
+
+        // Highlight cell (both box and card)
+        function highlightCell(cellId) {
+            clearHighlights();
+
+            // Find and highlight bounding box
+            const bbox = document.querySelector(`.bbox[data-cell-id="${cellId}"]`);
+            if (bbox) {
+                bbox.classList.add('highlighted');
+            }
+
+            // Find and highlight card
+            highlightCard(cellId, true);
+            highlightedCellId = cellId;
+        }
+
+        // Highlight card only
+        function highlightCard(cellId, isClick) {
+            const cards = document.querySelectorAll('.cell-card');
+            cards.forEach(card => {
+                if (parseInt(card.dataset.cellId) === cellId) {
+                    card.classList.add('highlighted');
+                    if (isClick) {
+                        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                }
+            });
+        }
+
+        // Clear card highlights
+        function clearCardHighlights() {
+            const cards = document.querySelectorAll('.cell-card');
+            cards.forEach(card => {
+                if (parseInt(card.dataset.cellId) !== highlightedCellId) {
+                    card.classList.remove('highlighted');
+                }
+            });
+        }
+
+        // Clear all highlights
+        function clearHighlights() {
+            highlightedCellId = null;
+
+            // Clear bbox highlights
+            const bboxes = document.querySelectorAll('.bbox');
+            bboxes.forEach(bbox => {
+                bbox.classList.remove('highlighted');
+            });
+
+            // Clear card highlights
+            const cards = document.querySelectorAll('.cell-card');
+            cards.forEach(card => {
+                card.classList.remove('highlighted');
+            });
+        }
+
+        // Handle window resize to update overlay
+        window.addEventListener('resize', function() {
+            if (overlayVisible) {
+                setTimeout(() => {
+                    initializeOverlay();
+                }, 100);
+            }
+        });
+    </script>
+</body>
+</html>

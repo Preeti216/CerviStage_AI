@@ -1,0 +1,38 @@
+{
+  "total_cells": 3579,
+  "total_images": 425,
+  "per_class": {
+    "NILM": {
+      "count": 2076,
+      "verified": 3,
+      "issues": []
+    },
+    "ASC-US": {
+      "count": 336,
+      "verified": 3,
+      "issues": []
+    },
+    "ASC-H": {
+      "count": 178,
+      "verified": 3,
+      "issues": []
+    },
+    "LSIL": {
+      "count": 444,
+      "verified": 3,
+      "issues": []
+    },
+    "HSIL": {
+      "count": 419,
+      "verified": 3,
+      "issues": []
+    },
+    "SCC": {
+      "count": 126,
+      "verified": 3,
+      "issues": []
+    }
+  },
+  "issues": [],
+  "samples": []
+}
